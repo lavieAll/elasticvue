@@ -1,0 +1,22 @@
+{
+  "proc/stat": "cpu  3000 300 1500 24000 600 0 150 0 0 0\ncpu0 375 37 187 3000 75 0 18 0 0 0\ncpu1 375 37 187 3000 75 0 19 0 0 0\ncpu2 375 38 188 3000 75 0 19 0 0 0\ncpu3 375 38 188 3000 75 0 18 0 0 0\ncpu4 375 37 187 3000 75 0 19 0 0 0\ncpu5 375 38 188 3000 75 0 19 0 0 0\ncpu6 375 38 187 3000 75 0 19 0 0 0\ncpu7 375 37 188 3000 75 0 19 0 0 0\n",
+  "proc/meminfo": "MemTotal:       65536000 kB\nMemFree:         4000000 kB\nMemAvailable:   32000000 kB\nBuffers:          800000 kB\nCached:         12000000 kB\nSwapTotal:       8388608 kB\nSwapFree:        8388608 kB\nDirty:               400 kB\nWriteback:             0 kB\n",
+  "proc/loadavg": "2.50 2.60 2.70 8/900 34567\n",
+  "proc/uptime": "2592000.00 6000000.00\n",
+  "proc/version": "Linux version 6.6.0-32.7.v2505.ky11.x86_64 (kylin) #1 SMP\n",
+  "proc/cpuinfo": "processor\t: 0\nmodel name\t: Phytium S2500\ncpu MHz\t\t: 2000.000\n",
+  "proc/vmstat": "pswpin 1000\npswpout 2000\n",
+  "proc/diskstats": "259 0 nvme0n1 20000 0 800000 10000 40000 0 1600000 20000 0 25000 30000 0 0 0 0 0 0\n",
+  "proc/mounts": "/dev/mapper/klas-root / xfs rw,relatime 0 0\n/dev/nvme0n1p1 /boot xfs rw,relatime 0 0\n",
+  "statfs:/": "4096 4000 1000 400 200\n",
+  "statfs:/boot": "4096 200 100 40 20\n",
+  "proc/net/dev": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n  enp1s0: 10000000 50000 0 0 0 0 0 0 6000000 40000 0 0 0 0 0 0\n",
+  "proc/net/snmp": "Tcp: RtoAlgorithm RtoMin RtoMax MaxConn ActiveOpens PassiveOpens AttemptFails EstabResets CurrEstab InSegs OutSegs RetransSegs InErrs OutRsts\nTcp: 1 200 120000 -1 400 600 4 6 160 18000 16000 20 0 8\nUdp: InDatagrams NoPorts InErrors OutDatagrams\nUdp: 4000 0 0 3600\n",
+  "proc/net/sockstat": "sockets: used 400\nTCP: inuse 160 orphan 0 tw 10 alloc 180 mem 40\nUDP: inuse 10 mem 4\n",
+  "proc/sys/fs/file-nr": "4096\t0\t2097152\n",
+  "proc/sys/kernel/hostname": "kve-v11-30\n",
+  "proc/pressure/cpu": "some avg10=2.00 avg60=1.00 avg300=0.40 total=2000\nfull avg10=0.10 avg60=0.05 avg300=0.02 total=100\n",
+  "proc/pressure/memory": "some avg10=1.00 avg60=0.40 avg300=0.20 total=1000\nfull avg10=0.20 avg60=0.10 avg300=0.05 total=200\n",
+  "proc/pressure/io": "some avg10=3.00 avg60=1.50 avg300=0.60 total=3000\nfull avg10=1.50 avg60=0.70 avg300=0.30 total=1500\n",
+  "etc/os-release": "NAME=\"Kylin Linux Advanced Server\"\nVERSION=\"V11 (Swan25)\"\nVERSION_ID=\"V11\"\nPRETTY_NAME=\"Kylin Linux Advanced Server V11 (Swan25)\"\n"
+}

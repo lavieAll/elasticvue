@@ -85,6 +85,23 @@ Everything else that might be partly API compatible with elasticsearch is *NOT* 
 - Destructive actions (delete, close, reroute, ...) must ask for confirmation via `askConfirm`
 - Respect `action.destructive_requires_name`, see `capabilities.destructiveRequiresNameDefault`
 
+## CLI
+
+`cli/` is a standalone Go module that builds `esctl`, a static binary for Elasticsearch and Linux host operations. It does not share code with the Vue app and must not change behaviour of the web, docker, desktop or extension builds.
+
+- Build and test from `cli/`: `make build`, `make test`, `make lint`, `make build-all`
+- Requires Go 1.21 or newer, no cgo, no runtime dependencies
+- All cluster requests go through `cli/internal/api` and `cli/internal/es`, never call `http.Get` from commands
+- Version gating lives in `cli/internal/capabilities`, do not check versions inside commands
+- Keep parsing and pure logic in `cli/internal/parse`, `cli/internal/oscollect` and `cli/internal/clusterinfo` with unit tests
+- Add unit tests for every helper and service, fixtures live in `cli/internal/oscollect/testdata`
+- Never accept passwords or secret keys as command line arguments, use stdin or `ESCTL_PASSWORD`, `ESCTL_API_KEY`, `ESCTL_SECRET_KEY`
+- Destructive commands must call `confirm` and respect `action.destructive_requires_name`
+- Errors must map to the documented exit codes in `cli/internal/es/errors.go`
+- Do not add telemetry, update checks or any network calls other than the configured cluster, SSH targets and agent
+- `cli/scripts/cli/smoke.sh` runs read only checks against a real cluster, `--write` adds index and document lifecycle checks
+- `cli/scripts/cli/leak_scan.sh` must pass before release
+
 ## Testing
 
 - Always add unit tests (vitest, `tests/unit/`) for helpers and services

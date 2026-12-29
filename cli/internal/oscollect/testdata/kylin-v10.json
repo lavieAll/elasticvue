@@ -1,0 +1,19 @@
+{
+  "proc/stat": "cpu  2000 200 1000 16000 400 0 100 0 0 0\ncpu0 500 50 250 4000 100 0 25 0 0 0\ncpu1 500 50 250 4000 100 0 25 0 0 0\ncpu2 500 50 250 4000 100 0 25 0 0 0\ncpu3 500 50 250 4000 100 0 25 0 0 0\n",
+  "proc/meminfo": "MemTotal:       32768000 kB\nMemFree:         2000000 kB\nMemAvailable:   16000000 kB\nBuffers:          400000 kB\nCached:          6000000 kB\nSwapTotal:       4194304 kB\nSwapFree:        3000000 kB\nDirty:               200 kB\nWriteback:             0 kB\n",
+  "proc/loadavg": "1.50 1.60 1.70 4/500 23456\n",
+  "proc/uptime": "1728000.00 4000000.00\n",
+  "proc/version": "Linux version 4.19.90-52.22.v2207.ky10.x86_64 (kylin) #1 SMP\n",
+  "proc/cpuinfo": "processor\t: 0\nmodel name\t: Phytium FT-2000+/64\ncpu MHz\t\t: 2200.000\n",
+  "proc/vmstat": "pswpin 100\npswpout 200\n",
+  "proc/diskstats": "8 0 sda 5000 0 100000 2500 10000 0 200000 4000 0 6000 6500 0 0 0 0 0 0\n8 16 sdb 100 0 1000 50 200 0 2000 100 0 120 150 0 0 0 0 0 0\n",
+  "proc/mounts": "/dev/mapper/klas-root / xfs rw,relatime 0 0\n/dev/sdb1 /data xfs rw,relatime 0 0\n",
+  "statfs:/": "4096 2000 500 200 100\n",
+  "statfs:/data": "4096 4000 1500 400 200\n",
+  "proc/net/dev": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n  eth0: 5000000 25000 1 0 0 0 0 0 3000000 20000 0 0 0 0 0 0\n",
+  "proc/net/snmp": "Tcp: RtoAlgorithm RtoMin RtoMax MaxConn ActiveOpens PassiveOpens AttemptFails EstabResets CurrEstab InSegs OutSegs RetransSegs InErrs OutRsts\nTcp: 1 200 120000 -1 200 300 2 3 80 9000 8000 12 0 4\nUdp: InDatagrams NoPorts InErrors OutDatagrams\nUdp: 2000 0 0 1800\n",
+  "proc/net/sockstat": "sockets: used 200\nTCP: inuse 80 orphan 0 tw 5 alloc 90 mem 20\nUDP: inuse 5 mem 2\n",
+  "proc/sys/fs/file-nr": "2048\t0\t1048576\n",
+  "proc/sys/kernel/hostname": "kve-v10-node\n",
+  "etc/os-release": "NAME=\"Kylin Linux Advanced Server\"\nVERSION=\"V10 (Halberd)\"\nVERSION_ID=\"V10\"\nPRETTY_NAME=\"Kylin Linux Advanced Server V10 (Halberd)\"\n"
+}
