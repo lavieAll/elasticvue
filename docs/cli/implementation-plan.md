@@ -31,7 +31,7 @@
 | R2 索引数据增删改查、索引与集群配置 | 6.4, 6.6, 6.2 | `esctl doc`, `esctl search`, `esctl indices`, `esctl cluster settings` |
 | R3 查看与管理集群任务 | 6.8 | `esctl tasks list/get/watch/cancel` |
 | R4 查看与修改集群服务配置 | 6.2, 6.3 | `esctl cluster settings`, `esctl nodes settings`, 可选 `esctl nodes config` |
-| R5 节点负载与健康 | 6.3 | `esctl nodes list/get/stats/disk/top` |
+| R5 节点负载与健康 | 6.3 | `esctl nodes list/watch/get/stats/disk/top` |
 | R6 任意服务器 OS 指标（不依赖 ES） | 7 | `esctl os snapshot/watch/top/disk/net`, `esctl os agent` |
 | R7 与 Elasticvue 功能对等 | 2.3, 6, 19.2 | 全量命令树 |
 
@@ -177,7 +177,7 @@ flowchart TB
 | 集群状态、待处理任务 | `_cluster/state`, `_cluster/pending_tasks` | `esctl cluster state/pending` | 全部 | M1 |
 | 分片重路由、分配解释、重试失败分配 | `_cluster/reroute`, `_cluster/allocation/explain` | `esctl cluster reroute`, `esctl tools allocation-explain/retry-failed` | explain/retry `>= 5` | M3 |
 | 投票排除（下线 master） | `_cluster/voting_config_exclusions` | `esctl cluster voting-exclusions` | `>= 7.8` | M3 |
-| 节点列表与详情 | `_cat/nodes`, `_nodes`, `_nodes/stats`, `_cat/allocation` | `esctl nodes list/get/stats/disk/top` | `_nodes/stats` 非 serverless | M1 |
+| 节点列表与详情 | `_cat/nodes`, `_nodes`, `_nodes/stats`, `_cat/allocation` | `esctl nodes list/watch/get/stats/disk/top` | `_nodes/stats` 非 serverless | M1 |
 | 节点属性、角色 | `_nodes/settings`, `_cat/nodes` | `esctl nodes attributes`, `esctl nodes roles` | 全部 | M1 |
 | 节点静态配置查看 | `_nodes/settings` | `esctl nodes settings` | 全部 | M1 |
 | 节点配置文件（yml/JVM options） | 无 API | `esctl nodes config get/diff/edit`（SSH，强保护） | 需 SSH | M6 |
@@ -628,7 +628,8 @@ flowchart LR
 | 集群 | `esctl cluster voting-exclusions list/add/clear` | 投票排除 | M3 |
 | 集群 | `esctl cluster read-only on/off [--allow-delete]` | 集群只读块 | M3 |
 | 集群 | `esctl cluster reload-secure-settings` | 重载密钥库设置 | M3 |
-| 节点 | `esctl nodes list` | 节点表（角色、CPU、堆、磁盘、分片） | M1 |
+| 节点 | `esctl nodes list [--watch]` | 节点表（角色、CPU、堆、磁盘、分片），可定时刷新 | M1 |
+| 节点 | `esctl nodes watch [node]` | 持续刷新全部节点或单个节点的负载与健康 | M1 |
 | 节点 | `esctl nodes get <node>` | 节点详情（`_nodes`） | M1 |
 | 节点 | `esctl nodes stats [--metrics jvm,fs,os]` | 节点统计 | M1 |
 | 节点 | `esctl nodes settings` | 静态设置（脱敏） | M1 |

@@ -13,7 +13,7 @@
 | [x] | M1-1 | 版本探测与能力门控 | P0 | `cli/internal/clusterinfo/parse.go`、`cli/internal/capabilities/capabilities.go` | 与 `src/helpers/capabilities.ts` 规则一致，单测表驱动 | `go test ./internal/capabilities ./internal/clusterinfo` 通过 |
 | [x] | M1-2 | 集群健康、统计、状态、待处理任务 | P0 | `cli/internal/cli/cluster.go`、`cli/internal/api/api.go` | 对 7.10.2 输出与 `curl` 一致 | `esctl health` 输出 green/3 nodes/100%；`esctl cluster pending` 输出空表而非报错 |
 | [x] | M1-3 | 仪表盘与诊断发现项 | P0 | `cli/internal/parse/attention.go`、`cli/internal/cli/cluster.go` | 主要规则覆盖，`--fail-on` 退出码 7 | 设置索引 `read_only` 后 `esctl attention --fail-on warning` 输出 critical 并退出 7 |
-| [x] | M1-4 | 节点列表、详情、统计、属性、角色、磁盘、top | P0 | `cli/internal/cli/nodes.go`、`cli/internal/parse/nodes.go` | 三节点输出与 `_cat/nodes` 一致，磁盘百分比可回退计算 | `esctl nodes list` 三节点 heap/disk/ram/uptime 正常；`nodes top --by heap` 可用 |
+| [x] | M1-4 | 节点列表、watch、详情、统计、属性、角色、磁盘、top | P0 | `cli/internal/cli/nodes.go`、`cli/internal/parse/nodes.go` | 三节点输出与 `_cat/nodes` 一致，磁盘百分比可回退计算；watch 可持续刷新并可聚焦单节点 | `nodes list` 三节点 heap/disk/ram/uptime 正常；`nodes watch --count 2 --interval 1s` 两帧数据变化；`nodes watch kve-v11-36 --count 1` 只显示单节点；`nodes list --watch 1s --count 2` 正常 |
 | [x] | M1-5 | 索引列表、详情、映射、统计、字段 | P0 | `cli/internal/cli/indices.go`、`cli/internal/parse/parse.go` | 列与页面一致，隐藏索引正则生效 | `esctl indices list` 默认隐藏点索引，`indices list --hidden` 显示 `.tasks`；`indices fields` 可用 |
 | [x] | M1-6 | 分片列表、问题分片、恢复 | P0 | `cli/internal/cli/shards.go`、`cli/internal/parse/shards.go` | 汇总、严重级别排序、倾斜阈值与 `shards.ts` 一致 | `esctl shards list` 4 分片 STARTED；`shards problems` 空；`shards recovery` 可用 |
 | [x] | M1-7 | 任务列表、详情、watch | P0 | `cli/internal/cli/shards.go`、`cli/internal/parse/tasks.go` | 分类、父子任务、进度、长任务阈值正确 | `esctl tasks list` 空表；`tasks watch --count 2 --interval 1s` 输出两帧 |
@@ -31,7 +31,7 @@
 | [x] | `esctl capabilities` | 打印能力矩阵 |
 | [x] | `esctl cluster info/stats/state/pending` | 集群只读信息 |
 | [x] | `esctl cluster settings get/diff` | 设置三视图, 单 key, `--search` 子串, `--fuzzy` 模糊 |
-| [x] | `esctl nodes list/get/stats/settings/attributes/roles/disk/top` | 节点只读视图 |
+| [x] | `esctl nodes list/watch/get/stats/settings/attributes/roles/disk/top` | 节点只读视图, watch 支持间隔、次数、单节点过滤 |
 | [x] | `esctl indices list/get/mappings/stats/fields` | 索引只读视图 |
 | [x] | `esctl templates list/get` | 模板 |
 | [x] | `esctl data-streams list/get` | 数据流（7.9+） |

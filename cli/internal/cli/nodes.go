@@ -1,10 +1,12 @@
 package cli
 
 import (
+	"fmt"
 	"net/url"
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/lavieAll/elasticvue/cli/internal/es"
 	"github.com/lavieAll/elasticvue/cli/internal/output"
@@ -21,6 +23,7 @@ const (
 func (a *App) nodesCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "nodes", Short: "Inspect cluster nodes"}
 	cmd.AddCommand(a.nodesListCommand())
+	cmd.AddCommand(a.nodesWatchCommand())
 	cmd.AddCommand(a.nodesGetCommand())
 	cmd.AddCommand(a.nodesStatsCommand())
 	cmd.AddCommand(a.nodesSettingsCommand())
@@ -104,6 +107,8 @@ func formatUptimePtr(value *int64) string {
 
 func (a *App) nodesListCommand() *cobra.Command {
 	var attributes bool
+	var watch time.Duration
+	var count int
 	cmd := &cobra.Command{
 		Use:   "list",
 		Short: "List cluster nodes",
@@ -112,16 +117,85 @@ func (a *App) nodesListCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			rows, watermarks, err := a.loadNodeRows(cmd, session, attributes)
-			if err != nil {
-				return err
+			render := func() error { return a.renderNodeOverview(cmd, session, attributes, "") }
+			if watch > 0 {
+				return a.watchLoop(cmd, watch, count, render)
 			}
-			summary := parse.SummarizeNodes(rows, watermarks, session.Info.Distribution)
-			return a.Emit(map[string]any{"summary": summary, "nodes": rows}, nodeTable(rows, watermarks))
+			return render()
 		},
 	}
 	cmd.Flags().BoolVar(&attributes, "attributes", false, "include node attributes")
+	cmd.Flags().DurationVar(&watch, "watch", 0, "refresh interval, for example 5s")
+	cmd.Flags().IntVar(&count, "count", 0, "number of refreshes, 0 means unlimited")
 	return cmd
+}
+
+func (a *App) nodesWatchCommand() *cobra.Command {
+	var interval time.Duration
+	var count int
+	var attributes bool
+	cmd := &cobra.Command{
+		Use:   "watch [node]",
+		Short: "Watch node metrics",
+		Long:  "Refresh node metrics continuously. Pass a node name or ip to watch a single node.",
+		Example: `  esctl nodes watch
+  esctl nodes watch kve-v11-36 --count 5 --interval 2s
+  esctl nodes watch 192.168.23.39 --fields name,cpu,heap,disk`,
+		Args: cobra.MaximumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			session, err := a.connect(cmd)
+			if err != nil {
+				return err
+			}
+			filter := ""
+			if len(args) == 1 {
+				filter = strings.TrimSpace(args[0])
+			}
+			return a.watchLoop(cmd, interval, count, func() error {
+				return a.renderNodeOverview(cmd, session, attributes, filter)
+			})
+		},
+	}
+	cmd.Flags().DurationVar(&interval, "interval", 2*time.Second, "refresh interval")
+	cmd.Flags().IntVar(&count, "count", 0, "number of refreshes, 0 means unlimited")
+	cmd.Flags().BoolVar(&attributes, "attributes", false, "include node attributes")
+	return cmd
+}
+
+func (a *App) renderNodeOverview(cmd *cobra.Command, session *clusterSession, attributes bool, filter string) error {
+	rows, watermarks, err := a.loadNodeRows(cmd, session, attributes)
+	if err != nil {
+		return err
+	}
+	if filter != "" {
+		filtered := filterNodeRows(rows, filter)
+		if len(filtered) == 0 {
+			return es.NewError(es.ExitNotFound, "node_not_found", fmt.Sprintf("no node matched %q", filter), "available nodes: "+strings.Join(nodeNames(rows), ", "))
+		}
+		rows = filtered
+	}
+	summary := parse.SummarizeNodes(rows, watermarks, session.Info.Distribution)
+	return a.Emit(map[string]any{"summary": summary, "nodes": rows}, nodeTable(rows, watermarks))
+}
+
+func filterNodeRows(rows []parse.NodeRow, filter string) []parse.NodeRow {
+	needle := strings.ToLower(filter)
+	filtered := make([]parse.NodeRow, 0, len(rows))
+	for _, row := range rows {
+		if strings.Contains(strings.ToLower(row.Name), needle) || strings.Contains(strings.ToLower(row.IP), needle) {
+			filtered = append(filtered, row)
+		}
+	}
+	return filtered
+}
+
+func nodeNames(rows []parse.NodeRow) []string {
+	names := make([]string, 0, len(rows))
+	for _, row := range rows {
+		names = append(names, row.Name)
+	}
+	sort.Strings(names)
+	return names
 }
 
 func (a *App) nodesGetCommand() *cobra.Command {

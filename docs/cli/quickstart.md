@@ -41,6 +41,9 @@ esctl attention --fail-on critical
 ```bash
 esctl nodes list
 esctl nodes list --attributes
+esctl nodes watch
+esctl nodes watch kve-v11-36 --count 5 --interval 2s
+esctl nodes list --watch 5s
 esctl nodes get kve-v11-30
 esctl nodes stats kve-v11-30 --metrics jvm,fs,os
 esctl nodes settings
