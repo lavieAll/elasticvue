@@ -12,6 +12,7 @@ REMOTE_TMP_ROOT="${REMOTE_TMP_ROOT:-/tmp}"
 PUBLIC_PATH="${PUBLIC_PATH:-/elastic/}"
 BUILD_MODE="${BUILD_MODE:-other}"
 OUTPUT_DIR="${OUTPUT_DIR:-$SCRIPT_DIR/build}"
+NODE_HOME="${NODE_HOME:-}"
 WEB_ROOT="${WEB_ROOT:-/usr/share/nginx/html}"
 APP_PATH="${APP_PATH:-elastic}"
 OWNER="${OWNER:-}"
@@ -31,7 +32,7 @@ usage() {
   cat <<'USAGE'
 用法: deploy/deploy.sh --host <server> [选项]
 
-在本地 docker 中编译打包, 上传到服务器并调用 install.sh 完成安装
+在本地用 node 编译打包, 上传到服务器并调用 install.sh 完成安装
 
 必需:
   -H, --host <ip|host>        目标服务器
@@ -46,6 +47,7 @@ usage() {
   -p, --public-path <path>    访问子路径, 默认 /elastic/
   -m, --build-mode <mode>     other 或 docker, 默认 other
   -o, --output-dir <dir>      本地产物目录, 默认 deploy/build
+      --node-home <dir>       node 安装目录, 默认 /root/work/tools/node-v26.15.0-linux-x64
       --package <file>        跳过编译, 直接上传指定的 tar.gz
       --skip-build            跳过编译, 上传产物目录中最新的 tar.gz
 
@@ -61,7 +63,7 @@ usage() {
   -h, --help                  显示帮助
 
 环境变量: DEPLOY_HOST DEPLOY_USER DEPLOY_PORT DEPLOY_IDENTITY PUBLIC_PATH BUILD_MODE
-          OUTPUT_DIR WEB_ROOT APP_PATH OWNER KEEP_BACKUPS WITH_NGINX WITH_BACKUP RELOAD_NGINX
+          OUTPUT_DIR NODE_HOME WEB_ROOT APP_PATH OWNER KEEP_BACKUPS WITH_NGINX WITH_BACKUP RELOAD_NGINX
 
 示例:
   deploy/deploy.sh --host 192.168.23.30
@@ -80,6 +82,7 @@ while [ $# -gt 0 ]; do
     -p|--public-path) PUBLIC_PATH="$2"; shift 2 ;;
     -m|--build-mode) BUILD_MODE="$2"; shift 2 ;;
     -o|--output-dir) OUTPUT_DIR="$2"; shift 2 ;;
+    --node-home) NODE_HOME="$2"; shift 2 ;;
     --package) PACKAGE="$2"; shift 2 ;;
     --skip-build) SKIP_BUILD=1; shift ;;
     -w|--web-root) WEB_ROOT="$2"; shift 2 ;;
@@ -121,7 +124,11 @@ elif [ "$SKIP_BUILD" = "1" ]; then
   [ -n "$PACKAGE" ] || die "产物目录中没有 tar.gz: $OUTPUT_DIR"
 else
   log "开始编译"
-  PUBLIC_PATH="$PUBLIC_PATH" BUILD_MODE="$BUILD_MODE" OUTPUT_DIR="$OUTPUT_DIR" "$SCRIPT_DIR/build.sh"
+  BUILD_ENV=(PUBLIC_PATH="$PUBLIC_PATH" BUILD_MODE="$BUILD_MODE" OUTPUT_DIR="$OUTPUT_DIR")
+  if [ -n "$NODE_HOME" ]; then
+    BUILD_ENV+=(NODE_HOME="$NODE_HOME")
+  fi
+  env "${BUILD_ENV[@]}" "$SCRIPT_DIR/build.sh"
   PACKAGE="$(ls -1t "$OUTPUT_DIR"/elasticvue-web-*.tar.gz | head -n 1 || true)"
   [ -n "$PACKAGE" ] || die "编译完成但没有找到 tar.gz: $OUTPUT_DIR"
 fi

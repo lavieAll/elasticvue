@@ -31,6 +31,7 @@ browser_extension/*/*
 !browser_extension/firefox/background.js
 !browser_extension/firefox/manifest.json
 tmp
+deploy/build
 cli/bin
 src-tauri/target
 flatpak/build
