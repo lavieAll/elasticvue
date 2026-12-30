@@ -1,0 +1,15 @@
+ARG NODE_IMAGE=node:24.22.3-bookworm
+
+FROM ${NODE_IMAGE} AS builder
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+COPY . .
+
+ARG PUBLIC_PATH=/elastic/
+ARG BUILD_MODE=other
+
+RUN VITE_APP_BUILD_MODE="${BUILD_MODE}" VITE_APP_PUBLIC_PATH="${PUBLIC_PATH}" npm run build:prod
