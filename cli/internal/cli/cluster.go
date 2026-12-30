@@ -497,17 +497,34 @@ func flattenSettings(section map[string]any) map[string]any {
 func (a *App) clusterSettingsGetCommand() *cobra.Command {
 	var withDefaults bool
 	var flat bool
+	var search string
+	var fuzzy string
 	cmd := &cobra.Command{
-		Use:   "get",
+		Use:   "get [key]",
 		Short: "Show cluster settings",
+		Long: "Show cluster settings. Pass a key to show one setting, use --search for substring matching or --fuzzy for loose matching.\n" +
+			"Searching and single key lookups include default values.",
+		Example: `  esctl cluster settings get
+  esctl cluster settings get cluster.routing.allocation.enable
+  esctl cluster settings get --search watermark
+  esctl cluster settings get --fuzzy alloc.enable`,
+		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			wanted := ""
+			if len(args) == 1 {
+				wanted = strings.TrimSpace(args[0])
+			}
+			if wanted != "" && (search != "" || fuzzy != "") {
+				return es.Usagef("use either a setting key or --search/--fuzzy, not both")
+			}
 			session, err := a.connect(cmd)
 			if err != nil {
 				return err
 			}
-			body, err := session.API.ClusterSettings(cmd.Context(), withDefaults, "")
+			includeDefaults := withDefaults || wanted != "" || search != "" || fuzzy != ""
+			body, err := session.API.ClusterSettings(cmd.Context(), includeDefaults, "")
 			if err != nil {
-				if withDefaults && es.ExitCode(err) == es.ExitUsage {
+				if includeDefaults && es.ExitCode(err) == es.ExitUsage {
 					body, err = session.API.ClusterSettings(cmd.Context(), false, "")
 					if err != nil {
 						return err
@@ -535,9 +552,45 @@ func (a *App) clusterSettingsGetCommand() *cobra.Command {
 				sorted = append(sorted, key)
 			}
 			sort.Strings(sorted)
+			if wanted != "" {
+				resolved, ok := findSettingKey(sorted, wanted)
+				if !ok {
+					return settingNotFoundError(sorted, wanted, "key")
+				}
+				value, source := effectiveSettingValue(resolved, persistent, transient, defaults)
+				result := map[string]any{
+					"key":        resolved,
+					"value":      value,
+					"source":     source,
+					"persistent": persistent[resolved],
+					"transient":  transient[resolved],
+					"default":    defaults[resolved],
+				}
+				table := output.Table{
+					Columns: []string{"key", "value", "source", "persistent", "transient", "default"},
+					Wide:    true,
+					Rows: [][]string{{
+						resolved,
+						settingValue(value),
+						source,
+						settingValue(persistent[resolved]),
+						settingValue(transient[resolved]),
+						settingValue(defaults[resolved]),
+					}},
+				}
+				return a.Emit(result, table)
+			}
+			filtered := filterSettingKeys(sorted, search, fuzzy)
+			if (search != "" || fuzzy != "") && len(filtered) == 0 {
+				mode := "search"
+				if fuzzy != "" {
+					mode = "fuzzy"
+				}
+				return settingNotFoundError(sorted, search+fuzzy, mode)
+			}
 			rows := [][]string{}
 			settings := map[string]any{}
-			for _, key := range sorted {
+			for _, key := range filtered {
 				source := "default"
 				if _, ok := transient[key]; ok {
 					source = "transient"
@@ -558,22 +611,112 @@ func (a *App) clusterSettingsGetCommand() *cobra.Command {
 					"source":     source,
 				}
 			}
-			if flat {
-				return a.Emit(settings, output.Table{Columns: []string{"key", "persistent", "transient", "default", "source"}, Rows: rows})
+			if flat || search != "" || fuzzy != "" {
+				return a.Emit(settings, output.Table{Columns: []string{"key", "persistent", "transient", "default", "source"}, Rows: rows, Wide: true})
 			}
 			result := map[string]any{
 				"persistent": parse.AsMap(body["persistent"]),
 				"transient":  parse.AsMap(body["transient"]),
 			}
-			if withDefaults {
+			if includeDefaults {
 				result["defaults"] = parse.AsMap(body["defaults"])
 			}
-			return a.Emit(result, output.Table{Columns: []string{"key", "persistent", "transient", "default", "source"}, Rows: rows})
+			return a.Emit(result, output.Table{Columns: []string{"key", "persistent", "transient", "default", "source"}, Rows: rows, Wide: true})
 		},
 	}
 	cmd.Flags().BoolVar(&withDefaults, "defaults", false, "include default values")
 	cmd.Flags().BoolVar(&flat, "flat", false, "flatten nested settings")
+	cmd.Flags().StringVarP(&search, "search", "s", "", "only show keys that contain this text")
+	cmd.Flags().StringVarP(&fuzzy, "fuzzy", "f", "", "loosely match keys, all characters must appear in order")
+	cmd.MarkFlagsMutuallyExclusive("search", "fuzzy")
 	return cmd
+}
+
+func findSettingKey(keys []string, wanted string) (string, bool) {
+	for _, key := range keys {
+		if key == wanted {
+			return key, true
+		}
+	}
+	for _, key := range keys {
+		if strings.EqualFold(key, wanted) {
+			return key, true
+		}
+	}
+	return "", false
+}
+
+func effectiveSettingValue(key string, persistent, transient, defaults map[string]any) (any, string) {
+	if value, ok := transient[key]; ok {
+		return value, "transient"
+	}
+	if value, ok := persistent[key]; ok {
+		return value, "persistent"
+	}
+	if value, ok := defaults[key]; ok {
+		return value, "default"
+	}
+	return nil, "default"
+}
+
+func filterSettingKeys(keys []string, search, fuzzy string) []string {
+	if search == "" && fuzzy == "" {
+		return keys
+	}
+	filtered := make([]string, 0, len(keys))
+	for _, key := range keys {
+		if search != "" && strings.Contains(strings.ToLower(key), strings.ToLower(search)) {
+			filtered = append(filtered, key)
+			continue
+		}
+		if fuzzy != "" && fuzzyMatchKey(fuzzy, key) {
+			filtered = append(filtered, key)
+		}
+	}
+	return filtered
+}
+
+func fuzzyMatchKey(pattern, key string) bool {
+	needle := []rune(strings.ToLower(pattern))
+	position := 0
+	for _, char := range strings.ToLower(key) {
+		if position < len(needle) && char == needle[position] {
+			position++
+		}
+	}
+	return position == len(needle)
+}
+
+func settingSuggestions(keys []string, wanted string, limit int) []string {
+	suggestions := []string{}
+	for _, key := range keys {
+		if fuzzyMatchKey(wanted, key) {
+			suggestions = append(suggestions, key)
+			if len(suggestions) == limit {
+				break
+			}
+		}
+	}
+	return suggestions
+}
+
+func settingNotFoundError(keys []string, wanted, mode string) error {
+	if strings.TrimSpace(wanted) == "" {
+		return es.NewError(es.ExitNotFound, "setting_not_found", "no cluster settings matched", "use --search or --fuzzy to filter keys")
+	}
+	message := fmt.Sprintf("no cluster setting matched %q", wanted)
+	hint := "use --search for substring matching"
+	switch mode {
+	case "search":
+		hint = "use --fuzzy for looser matching"
+	case "fuzzy":
+		hint = "use --search for substring matching"
+	default:
+		if suggestions := settingSuggestions(keys, wanted, 5); len(suggestions) > 0 {
+			hint = "similar keys: " + strings.Join(suggestions, ", ")
+		}
+	}
+	return es.NewError(es.ExitNotFound, "setting_not_found", message, hint)
 }
 
 func settingValue(value any) string {

@@ -19,7 +19,7 @@
 | [x] | M1-7 | 任务列表、详情、watch | P0 | `cli/internal/cli/shards.go`、`cli/internal/parse/tasks.go` | 分类、父子任务、进度、长任务阈值正确 | `esctl tasks list` 空表；`tasks watch --count 2 --interval 1s` 输出两帧 |
 | [x] | M1-8 | REST 直通、保存查询、历史、curl | P0 | `cli/internal/cli/rest.go`、`cli/internal/state/state.go` | 任意 GET 可用，历史上限 1000，`--curl` 脱敏 | `rest GET _cluster/health`、`rest saved save/run`、`rest history list` 均通过 |
 | [x] | M1-9 | 模板与数据流查看 | P1 | `cli/internal/cli/templates.go` | 7.10.2 上 legacy/index/component 均可读，数据流列出 | `templates list`、`templates list --type legacy`、`--type component` 均返回数据；`data-streams list` 返回空数组 |
-| [x] | M1-10 | 集群设置查看与 diff | P0 | `cli/internal/cli/cluster.go`、`cli/internal/parse/parse.go` | 持久/临时/默认三视图合并正确，来源标注正确 | `cluster settings diff` 显示 default 来源与 effective 值；`settings get --flat` 正常 |
+| [x] | M1-10 | 集群设置查看、单 key 查询与 key 搜索 | P0 | `cli/internal/cli/cluster.go`、`cli/internal/parse/parse.go` | 持久/临时/默认三视图合并正确，来源标注正确；单 key 与搜索可用 | `settings get cluster.routing.allocation.enable` 返回 effective 值；`--search watermark` 返回 4 个 key；`--fuzzy alloc.enable` 返回 4 个 key；`go test ./internal/cli -run Setting` 通过 |
 
 ## 命令覆盖核对
 
@@ -30,7 +30,7 @@
 | [x] | `esctl attention [--fail-on]` | 诊断发现项 |
 | [x] | `esctl capabilities` | 打印能力矩阵 |
 | [x] | `esctl cluster info/stats/state/pending` | 集群只读信息 |
-| [x] | `esctl cluster settings get/diff` | 设置三视图 |
+| [x] | `esctl cluster settings get/diff` | 设置三视图, 单 key, `--search` 子串, `--fuzzy` 模糊 |
 | [x] | `esctl nodes list/get/stats/settings/attributes/roles/disk/top` | 节点只读视图 |
 | [x] | `esctl indices list/get/mappings/stats/fields` | 索引只读视图 |
 | [x] | `esctl templates list/get` | 模板 |

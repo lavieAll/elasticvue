@@ -620,7 +620,7 @@ flowchart LR
 | 集群 | `esctl cluster stats` | 集群统计（按需 `filter_path`） | M1 |
 | 集群 | `esctl cluster state [metrics]` | 集群状态子集 | M1 |
 | 集群 | `esctl cluster pending` | 待处理任务与等待时长 | M1 |
-| 集群 | `esctl cluster settings get [--defaults] [--flat]` | 生效/持久/默认设置 | M1 |
+| 集群 | `esctl cluster settings get [key] [--search] [--fuzzy] [--defaults] [--flat]` | 单个设置、key 搜索与模糊搜索、生效/持久/默认视图 | M1 |
 | 集群 | `esctl cluster settings set k=v... [--persistent]` | 修改动态设置 | M3 |
 | 集群 | `esctl cluster settings reset k...` | 重置为默认 | M3 |
 | 集群 | `esctl cluster settings diff` | 持久 vs 临时 vs 默认对比 | M1 |
@@ -840,7 +840,7 @@ esctl attention -o json --jq '.[] | select(.severity=="critical")'
 | `cluster stats` | `GET _cluster/stats` | `filter_path` 默认只取展示字段 | 全部 |
 | `cluster state [metrics]` | `GET _cluster/state/{metrics}` | 默认 `metadata`，`--metrics` 可指定 | 全部 |
 | `cluster pending` | `GET _cluster/pending_tasks` | 无 | 全部 |
-| `cluster settings get` | `GET _cluster/settings` | `include_defaults` 默认关闭，`--defaults` 打开 | `include_defaults` 在极老版本可能不支持，失败自动降级 |
+| `cluster settings get [key]` | `GET _cluster/settings` | 单个 key、`--search` 子串与 `--fuzzy` 模糊搜索会自动携带 `include_defaults`，列表模式默认关闭，`--defaults` 打开 | `include_defaults` 在极老版本可能不支持，失败自动降级 |
 | `cluster settings set` | `PUT _cluster/settings` | `persistent`/`transient` | 全部 |
 | `cluster settings reset` | `PUT _cluster/settings` + `null` | 同时清理 persistent 与 transient | 全部 |
 | `cluster settings diff` | 同上 | 合并持久、临时、默认三视图 | 全部 |
@@ -2515,6 +2515,9 @@ esctl health
 esctl dashboard
 esctl attention --fail-on critical
 esctl cluster settings get --defaults
+esctl cluster settings get cluster.routing.allocation.enable
+esctl cluster settings get --search watermark
+esctl cluster settings get --fuzzy alloc.enable
 esctl cluster settings diff
 esctl nodes list
 esctl nodes disk --watermarks

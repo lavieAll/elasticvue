@@ -28,6 +28,7 @@ var ValidFormats = []string{FormatTable, FormatJSON, FormatYAML, FormatNDJSON, F
 type Table struct {
 	Columns []string
 	Rows    [][]string
+	Wide    bool
 }
 
 type Options struct {
@@ -285,7 +286,10 @@ func writeTable(w io.Writer, table Table, noHeaders bool) error {
 	if len(table.Columns) == 0 {
 		return nil
 	}
-	const maxWidth = 60
+	maxWidth := 60
+	if table.Wide {
+		maxWidth = 0
+	}
 	widths := make([]int, len(table.Columns))
 	for index, column := range table.Columns {
 		widths[index] = runeLen(column)
@@ -300,9 +304,11 @@ func writeTable(w io.Writer, table Table, noHeaders bool) error {
 			}
 		}
 	}
-	for index := range widths {
-		if widths[index] > maxWidth {
-			widths[index] = maxWidth
+	if maxWidth > 0 {
+		for index := range widths {
+			if widths[index] > maxWidth {
+				widths[index] = maxWidth
+			}
 		}
 	}
 

@@ -91,6 +91,20 @@ func TestFieldsProjection(t *testing.T) {
 	}
 }
 
+func TestWideTableDoesNotTruncate(t *testing.T) {
+	long := strings.Repeat("setting.", 12)
+	table := Table{Columns: []string{"key"}, Rows: [][]string{{long}}, Wide: true}
+	result := render(t, &Options{Format: FormatTable}, nil, table)
+	if !strings.Contains(result, long) {
+		t.Fatalf("wide table truncated the key: %q", result)
+	}
+	narrow := Table{Columns: []string{"key"}, Rows: [][]string{{long}}}
+	result = render(t, &Options{Format: FormatTable}, nil, narrow)
+	if strings.Contains(result, long) {
+		t.Fatal("default table must truncate long values")
+	}
+}
+
 func TestYAML(t *testing.T) {
 	value := map[string]any{"a": json.Number("123")}
 	result := render(t, &Options{Format: FormatYAML}, value, Table{})

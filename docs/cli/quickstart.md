@@ -121,6 +121,9 @@ esctl rest GET _cluster/health --curl
 
 ```bash
 esctl cluster settings get --defaults --flat
+esctl cluster settings get cluster.routing.allocation.enable
+esctl cluster settings get --search watermark
+esctl cluster settings get --fuzzy alloc.enable
 esctl cluster settings diff
 esctl cluster settings set cluster.routing.allocation.enable=all --yes
 esctl cluster settings reset cluster.routing.allocation.enable --yes
@@ -132,6 +135,8 @@ esctl tools allocation-explain --index logs --shard 0 --primary
 esctl tools retry-failed --yes
 esctl tools single-node-replicas --apply
 ```
+
+`get` 传入 key 时只显示该配置及其生效值、来源和三个视图; `--search` 按 key 子串匹配, `--fuzzy` 按字符顺序松散匹配。单个 key 与搜索都会自动包含默认值, 搜索结果始终输出过滤后的设置, 不会返回全量。
 
 ## 9. 快照与安全
 
